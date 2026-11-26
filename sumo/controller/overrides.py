@@ -3,7 +3,7 @@
 from judo.config import set_config_overrides
 from judo.controller.controller import ControllerConfig
 
-from sumo.tasks import SPOT_TASK_NAMES
+from sumo.tasks import ALMA_D2_TASK_NAMES, G1_OBJECT_TASK_NAMES, SPOT_TASK_NAMES
 
 
 def set_default_g1_box_overrides() -> None:
@@ -54,6 +54,19 @@ def set_default_g1_table_push_overrides() -> None:
     )
 
 
+def set_default_g1_object_push_overrides() -> None:
+    """Sets the default task-specific controller config overrides for the G1 object-push tasks."""
+    for task_name in G1_OBJECT_TASK_NAMES:
+        set_config_overrides(
+            task_name,
+            ControllerConfig,
+            {
+                "horizon": 2.5,
+                "spline_order": "cubic",
+            },
+        )
+
+
 def set_default_spot_overrides() -> None:
     """Sets the default task-specific controller config overrides for all Spot tasks."""
     for task_name in SPOT_TASK_NAMES:
@@ -62,5 +75,18 @@ def set_default_spot_overrides() -> None:
             ControllerConfig,
             {
                 "horizon": 2.0,
+            },
+        )
+
+
+def set_default_alma_d2_overrides() -> None:
+    """Sets the default task-specific controller config overrides for all Alma-D2 tasks."""
+    for task_name in ALMA_D2_TASK_NAMES:
+        set_config_overrides(
+            task_name,
+            ControllerConfig,
+            {
+                "horizon": 2.0,
+                "spline_order": "cubic",
             },
         )

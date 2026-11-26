@@ -1,6 +1,6 @@
 # Copyright (c) 2025-2026 Robotics and AI Institute LLC dba RAI Institute. All rights reserved.
 
-"""Controller with G1 rollout backend support."""
+"""Controller with sumo rollout backend support (G1, Alma-D2)."""
 
 from __future__ import annotations
 
@@ -8,7 +8,7 @@ from judo.controller.controller import Controller, ControllerConfig, make_spline
 from judo.controller.controller import make_controller as _judo_make_controller
 from omegaconf import DictConfig
 
-from sumo.utils.mujoco import G1RolloutBackend
+from sumo.utils.backends import ROLLOUT_BACKEND_REGISTRY
 
 
 def make_controller(
@@ -17,13 +17,13 @@ def make_controller(
     task_registration_cfg: DictConfig | None = None,
     optimizer_registration_cfg: DictConfig | None = None,
 ) -> Controller:
-    """Make a controller with G1 backend support."""
+    """Make a controller with sumo's rollout backends registered."""
     return _judo_make_controller(
         init_task=init_task,
         init_optimizer=init_optimizer,
         task_registration_cfg=task_registration_cfg,
         optimizer_registration_cfg=optimizer_registration_cfg,
-        rollout_backend_registry={"mujoco_g1": G1RolloutBackend},
+        rollout_backend_registry=ROLLOUT_BACKEND_REGISTRY,
     )
 
 

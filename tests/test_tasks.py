@@ -1,5 +1,7 @@
 from dataclasses import fields
 
+import mujoco
+
 import numpy as np
 import pytest
 from judo.tasks import get_registered_tasks
@@ -23,6 +25,12 @@ from sumo.tasks.spot.spot_cone_upright import SpotConeUpright, SpotConeUprightCo
 from sumo.tasks.spot.spot_rack_push import SpotRackPush, SpotRackPushConfig
 from sumo.tasks.spot.spot_rack_upright import SpotRackUpright, SpotRackUprightConfig
 from sumo.tasks.spot.spot_rugged_box_push import SpotRuggedBoxPush, SpotRuggedBoxPushConfig
+from sumo.tasks.push_objects import quat_yaw
+from sumo.tasks.spot.spot_t_push import SpotTPush, SpotTPushConfig, SpotTPushLarge
+from sumo.tasks.spot.spot_table_push import SpotTablePush
+from sumo.tasks.spot.spot_newchair_push import SpotNewchairPush
+from sumo.tasks.spot.spot_u_push import SpotUPush
+from sumo.tasks.spot.spot_mug_push import SpotMugPush
 from sumo.tasks.spot.spot_tire_push import SpotTirePush, SpotTirePushConfig
 from sumo.tasks.spot.spot_tire_rack_drag import SpotTireRackDrag, SpotTireRackDragConfig
 from sumo.tasks.spot.spot_tire_roll import SpotTireRoll, SpotTireRollConfig
@@ -57,6 +65,12 @@ SPOT_TASK_CONFIGS = [
     (SpotTireStack, SpotTireStackConfig),
     (SpotTireRackDrag, SpotTireRackDragConfig),
     (SpotRuggedBoxPush, SpotRuggedBoxPushConfig),
+    (SpotTPush, SpotTPushConfig),
+    (SpotTPushLarge, SpotTPushConfig),
+    (SpotTablePush, SpotTPushConfig),
+    (SpotNewchairPush, SpotTPushConfig),
+    (SpotUPush, SpotTPushConfig),
+    (SpotMugPush, SpotTPushConfig),
 ]
 
 SIMPLIFIED_SPOT_PUSH_TASK_CONFIGS = [
@@ -65,6 +79,12 @@ SIMPLIFIED_SPOT_PUSH_TASK_CONFIGS = [
     (SpotConePush, SpotConePushConfig),
     (SpotRackPush, SpotRackPushConfig),
     (SpotTirePush, SpotTirePushConfig),
+    (SpotTPush, SpotTPushConfig),
+    (SpotTPushLarge, SpotTPushConfig),
+    (SpotTablePush, SpotTPushConfig),
+    (SpotNewchairPush, SpotTPushConfig),
+    (SpotUPush, SpotTPushConfig),
+    (SpotMugPush, SpotTPushConfig),
 ]
 
 SIMPLIFIED_SPOT_UPRIGHT_TASK_CONFIGS = [
@@ -94,6 +114,12 @@ REGISTERED_SPOT_TASK_NAMES = [
     "spot_tire_stack",
     "spot_tire_rack_drag",
     "spot_rugged_box_push",
+    "spot_t_push",
+    "spot_t_push_large",
+    "spot_table_push",
+    "spot_newchair_push",
+    "spot_u_push",
+    "spot_mug_push",
 ]
 
 
@@ -450,3 +476,94 @@ def test_g1_controller_uses_g1_backend():
 
     assert isinstance(controller.rollout_backend, G1RolloutBackend)
     assert controller.action_normalizer.dim == controller.task.nu
+
+
+def test_t_push_large_scales_geometry_and_sets_mass():
+    small, large = SpotTPush().model, SpotTPushLarge().model
+    small_body, large_body = small.body("t_shape").id, large.body("t_shape").id
+    scale = SpotTPushLarge.t_scale
+    for name in ("t_shape_top_bar", "t_shape_stem"):
+        np.testing.assert_allclose(large.geom(name).size, scale * small.geom(name).size)
+        np.testing.assert_allclose(large.geom(name).pos, scale * small.geom(name).pos)
+    np.testing.assert_allclose(large.body_ipos[large_body], scale * small.body_ipos[small_body])
+    assert large.body_mass[large_body] == pytest.approx(SpotTPushLarge.t_mass)
+    mass_ratio = SpotTPushLarge.t_mass / small.body_mass[small_body]
+    np.testing.assert_allclose(large.body_inertia[large_body], small.body_inertia[small_body] * mass_ratio * scale**2)
+
+
+def test_newchair_resets_never_overlap_spot():
+    task = SpotNewchairPush()
+    model = task.model
+    np.random.seed(0)
+    for _ in range(100):
+        task.reset()
+        for contact in task.data.contact[: task.data.ncon]:
+            b1, b2 = model.geom_bodyid[contact.geom1], model.geom_bodyid[contact.geom2]
+            assert b1 == 0 or b2 == 0 or model.body_rootid[b1] == model.body_rootid[b2]
+
+
+OBJECT_PUSH_TASKS = [SpotTPush, SpotTPushLarge, SpotTablePush, SpotNewchairPush, SpotUPush, SpotMugPush]
+
+
+@pytest.mark.parametrize("task_cls", OBJECT_PUSH_TASKS)
+def test_object_push_uses_object_file_geometry(task_cls):
+    """The pushed object is the one in object_path (scaled by t_scale), not a copy."""
+    model = task_cls().model
+    spec = mujoco.MjSpec.from_file(task_cls.object_path)
+    if not any(joint.parent.name == task_cls.object_name for joint in spec.joints):
+        spec.body(task_cls.object_name).add_freejoint()  # URDF links are fixed to the world otherwise
+    source = spec.compile()
+    body, source_body = model.body(task_cls.object_name).id, source.body(task_cls.object_name).id
+
+    sizes = sorted(model.geom_size[g].tolist() for g in range(model.ngeom) if model.geom_bodyid[g] == body)
+    expected = sorted(
+        (task_cls.t_scale * source.geom_size[g]).tolist() for g in range(source.ngeom) if source.geom_bodyid[g] == source_body
+    )
+    np.testing.assert_allclose(sizes, expected)
+    expected_mass = task_cls.t_mass if task_cls.t_mass is not None else source.body_mass[source_body]
+    assert model.body_mass[body] == pytest.approx(expected_mass)
+
+
+@pytest.mark.parametrize("task_cls", OBJECT_PUSH_TASKS)
+def test_object_push_inertia_follows_scale_and_mass(task_cls):
+    """Scaling lengths by s and the mass to m scales the inertia by (m / m_file) * s^2, for every way a file can define it."""
+
+    class Unscaled(task_cls):
+        t_scale = 1.0
+        t_mass = None
+
+    model, base = task_cls().model, Unscaled().model
+    body, base_body = model.body(task_cls.object_name).id, base.body(task_cls.object_name).id
+    mass_ratio = model.body_mass[body] / base.body_mass[base_body]
+    np.testing.assert_allclose(
+        model.body_inertia[body], base.body_inertia[base_body] * mass_ratio * task_cls.t_scale**2, rtol=1e-6
+    )
+    np.testing.assert_allclose(model.body_ipos[body], base.body_ipos[base_body] * task_cls.t_scale, atol=1e-9)
+
+
+@pytest.mark.parametrize("task_cls", [SpotTPush, SpotTPushLarge, SpotTablePush, SpotNewchairPush, SpotUPush, SpotMugPush])
+def test_object_push_modified_reward_adds_yaw_term(task_cls):
+    task = task_cls()
+    states, sensors, controls = _make_spot_rollout_inputs(task)
+    paper_reward = task.reward(states, sensors, controls)
+
+    task.modified_reward = True
+    object_quat = states[..., task.object_pose_start + 3 : task.object_pose_start + 7]
+    yaw_term = -task.w_orientation * (1.0 - np.cos(quat_yaw(object_quat) - task.goal_yaw)).mean(-1)
+    np.testing.assert_allclose(task.reward(states, sensors, controls), paper_reward + yaw_term)
+
+
+def test_object_push_modified_reward_success_requires_goal_yaw():
+    task = SpotTPush()
+    task.reset()
+    idx = task.object_pose_start
+    task.data.qvel[:] = 0.0
+    task.data.qpos[idx : idx + 3] = task.config.goal_position
+    yaw = np.pi / 2
+    task.data.qpos[idx + 3 : idx + 7] = [np.cos(yaw / 2), 0.0, 0.0, np.sin(yaw / 2)]
+    assert task.success(task.model, task.data)  # paper reward: position and speed only
+
+    task.modified_reward = True
+    assert not task.success(task.model, task.data)
+    task.data.qpos[idx + 3 : idx + 7] = [1.0, 0.0, 0.0, 0.0]
+    assert task.success(task.model, task.data)

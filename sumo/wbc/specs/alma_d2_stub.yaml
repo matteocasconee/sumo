@@ -1,0 +1,54 @@
+# Placeholder low-level controller for Alma-D2, used until the learned WBC policy is available.
+#
+# It is NOT a policy: the legs hold the nominal stance and every command named after an arm joint is tracked
+# as a joint position target. Base velocity commands are accepted (so the command interface already has the
+# shape the WBC will use) but ignored, and the robot does not walk. Use it to exercise the full sumo pipeline
+# (model, rollouts, rewards, GUI) with arm-only tasks such as alma_d2_hook_reach / alma_d2_no_hook_reach.
+#
+# To switch to the learned WBC, point SUMO_ALMA_D2_WBC_SPEC at a spec like alma_d2_wbc.template.yaml.
+name: alma_d2_stub
+
+policy:
+  type: stub
+
+# Policy period. Must be a multiple of the model timestep (0.005 s): 0.02 s -> 4 physics steps per command.
+control_dt: 0.02
+
+# Policy joint order. For the stub this is simply the MuJoCo order.
+joint_names: [LF_HAA, LF_HFE, LF_KFE, RF_HAA, RF_HFE, RF_KFE, LH_HAA, LH_HFE, LH_KFE, RH_HAA, RH_HFE, RH_KFE,
+              SH_ROT, SH_FLE, EL_FLE, FA_ROT, WRIST_1, WRIST_2]
+
+default_joint_pos:
+  ".*_HAA": 0.0
+  "(LF|RF)_HFE": 0.4
+  "(LH|RH)_HFE": -0.4
+  "(LF|RF)_KFE": -0.8
+  "(LH|RH)_KFE": 0.8
+  SH_ROT: 0.0
+  SH_FLE: 0.0
+  EL_FLE: 2.6
+  FA_ROT: 0.0
+  WRIST_1: -1.05
+  WRIST_2: 0.0
+
+action_scale: 1.0
+
+# Stiff PD so the robot stands without a policy compensating for gravity.
+actuators:
+  stiffness: {".*_(HAA|HFE|KFE)": 300.0, "SH_ROT|SH_FLE|EL_FLE": 200.0, "FA_ROT|WRIST_1|WRIST_2": 60.0}
+  damping: {".*_(HAA|HFE|KFE)": 8.0, "SH_ROT|SH_FLE|EL_FLE": 10.0, "FA_ROT|WRIST_1|WRIST_2": 3.0}
+  effort_limit: {".*_(HAA|HFE|KFE)": 80.0, "SH_ROT|SH_FLE|EL_FLE|FA_ROT|WRIST_1|WRIST_2": 40.0}
+
+# Command vector in order. `optimize: false` entries are held at their default and hidden from the MPC.
+commands:
+  - {name: base_lin_vel_x, low: -0.5, high: 0.5, default: 0.0, optimize: false}
+  - {name: base_lin_vel_y, low: -0.3, high: 0.3, default: 0.0, optimize: false}
+  - {name: base_ang_vel_z, low: -0.5, high: 0.5, default: 0.0, optimize: false}
+  - {name: SH_ROT, low: -1.5, high: 1.5, default: 0.0}
+  - {name: SH_FLE, low: -1.2, high: 1.2, default: 0.0}
+  - {name: EL_FLE, low: 0.8, high: 3.0, default: 2.6}
+  - {name: FA_ROT, low: -1.5, high: 1.5, default: 0.0}
+  - {name: WRIST_1, low: -1.6, high: 1.6, default: -1.05}
+  - {name: WRIST_2, low: -1.5, high: 1.5, default: 0.0}
+
+observations: []

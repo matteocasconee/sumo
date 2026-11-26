@@ -1,0 +1,98 @@
+<?xml version="1.0"?>
+<robot name="table">
+
+  <link name="table_link">
+    <!-- Inertial properties for dynamic physics simulation -->
+    <inertial>
+      <origin xyz="0 0 0.55" rpy="0 0 0"/>
+      <mass value="15.0"/>
+      <inertia ixx="1.2" ixy="0.0" ixz="0.0" 
+               iyy="2.1" iyz="0.0" 
+               izz="2.8"/>
+    </inertial>
+
+    <!-- Table Top Visual & Collision -->
+    <visual>
+      <origin xyz="0 0 0.73" rpy="0 0 0"/>
+      <geometry>
+        <box size="1.2 0.8 0.04"/>
+      </geometry>
+      <material name="table_wood">
+        <color rgba="0.55 0.35 0.20 1.0"/>
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0.73" rpy="0 0 0"/>
+      <geometry>
+        <box size="1.2 0.8 0.04"/>
+      </geometry>
+    </collision>
+
+    <!-- Leg 1: Front-Left -->
+    <visual>
+      <origin xyz="0.54 0.34 0.355" rpy="0 0 0"/>
+      <geometry>
+        <box size="0.05 0.05 0.71"/>
+      </geometry>
+      <material name="table_wood"/>
+    </visual>
+    <collision>
+      <origin xyz="0.54 0.34 0.355" rpy="0 0 0"/>
+      <geometry>
+        <box size="0.05 0.05 0.71"/>
+      </geometry>
+    </collision>
+
+    <!-- Leg 2: Front-Right -->
+    <visual>
+      <origin xyz="0.54 -0.34 0.355" rpy="0 0 0"/>
+      <geometry>
+        <box size="0.05 0.05 0.71"/>
+      </geometry>
+      <material name="table_wood"/>
+    </visual>
+    <collision>
+      <origin xyz="0.54 -0.34 0.355" rpy="0 0 0"/>
+      <geometry>
+        <box size="0.05 0.05 0.71"/>
+      </geometry>
+    </collision>
+
+    <!-- Leg 3: Rear-Left -->
+    <visual>
+      <origin xyz="-0.54 0.34 0.355" rpy="0 0 0"/>
+      <geometry>
+        <box size="0.05 0.05 0.71"/>
+      </geometry>
+      <material name="table_wood"/>
+    </visual>
+    <collision>
+      <origin xyz="-0.54 0.34 0.355" rpy="0 0 0"/>
+      <geometry>
+        <box size="0.05 0.05 0.71"/>
+      </geometry>
+    </collision>
+
+    <!-- Leg 4: Rear-Right -->
+    <visual>
+      <origin xyz="-0.54 -0.34 0.355" rpy="0 0 0"/>
+      <geometry>
+        <box size="0.05 0.05 0.71"/>
+      </geometry>
+      <material name="table_wood"/>
+    </visual>
+    <collision>
+      <origin xyz="-0.54 -0.34 0.355" rpy="0 0 0"/>
+      <geometry>
+        <box size="0.05 0.05 0.71"/>
+      </geometry>
+    </collision>
+
+  </link>
+
+  <!-- Optional static gazebo tag if loading in Gazebo -->
+  <gazebo reference="table_link">
+    <static>true</static>
+  </gazebo>
+
+</robot>

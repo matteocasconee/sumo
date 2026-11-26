@@ -23,6 +23,11 @@ SPOT_TASK_MODULES = [
     "sumo.tasks.spot.spot_tire_stack",
     "sumo.tasks.spot.spot_tire_rack_drag",
     "sumo.tasks.spot.spot_rugged_box_push",
+    "sumo.tasks.spot.spot_t_push",
+    "sumo.tasks.spot.spot_table_push",
+    "sumo.tasks.spot.spot_newchair_push",
+    "sumo.tasks.spot.spot_u_push",
+    "sumo.tasks.spot.spot_mug_push",
 ]
 
 G1_TASK_NAMES = [
@@ -52,6 +57,12 @@ SPOT_TASK_NAMES = [
     "spot_tire_stack",
     "spot_tire_rack_drag",
     "spot_rugged_box_push",
+    "spot_t_push",
+    "spot_t_push_large",
+    "spot_table_push",
+    "spot_newchair_push",
+    "spot_u_push",
+    "spot_mug_push",
 ]
 
 G1_IMPORTS = {

@@ -1,0 +1,17 @@
+<mujoco model="newchair">
+  <worldbody>
+    <body name="newchair" pos="0 0 0">
+      <freejoint name="newchair_joint"/>
+      <inertial pos="-0.0511 0 0.4148" quat="0.986 0 -0.167 0" mass="4.0" diaginertia="0.1882 0.1809 0.0663"/>
+      <!-- Seat Plate -->
+      <geom name="seat" type="box" size="0.15 0.15 0.02" pos="0 0 0.38" rgba="0.3 0.6 0.8 1"/>
+      <!-- 4 Legs -->
+      <geom name="leg_fl" type="box" size="0.02 0.02 0.18" pos="0.12 0.12 0.18" rgba="0.2 0.2 0.2 1"/>
+      <geom name="leg_fr" type="box" size="0.02 0.02 0.18" pos="0.12 -0.12 0.18" rgba="0.2 0.2 0.2 1"/>
+      <geom name="leg_bl" type="box" size="0.02 0.02 0.18" pos="-0.12 0.12 0.18" rgba="0.2 0.2 0.2 1"/>
+      <geom name="leg_br" type="box" size="0.02 0.02 0.18" pos="-0.12 -0.12 0.18" rgba="0.2 0.2 0.2 1"/>
+      <!-- Backrest -->
+      <geom name="backrest" type="box" size="0.015 0.15 0.2" pos="-0.135 0 0.6" rgba="0.3 0.6 0.8 1"/>
+    </body>
+  </worldbody>
+</mujoco>

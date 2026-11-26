@@ -10,7 +10,7 @@ name = "sumo"
 version = "0.0.1"
 requires-python = ">=3.10"
 dependencies = [
-    "judo-rai @ git+https://github.com/rai-opensource/judo.git@dta/fix_for_sumo",
+    "judo-rai",  # submodule: ../judo (see [tool.pixi.pypi-dependencies])
     "numpy",
     "mujoco>=3.6.0,<3.7",
     "h5py",
@@ -37,6 +37,7 @@ platforms = ["linux-64", "osx-64", "osx-arm64"]
 
 [tool.pixi.pypi-dependencies]
 sumo = { path = ".", editable = true }
+judo-rai = { path = "../judo", editable = true }
 
 [tool.pixi.dependencies]
 python = ">=3.10"
@@ -74,12 +75,11 @@ sumo = "sumo"
 [tool.pixi.feature.dev.tasks.configure-judo-ext]
 cmd = """
 sh -c '
-if [ ! -d .judo-src ]; then
-  git clone --depth 1 --branch dta/fix_for_sumo https://github.com/rai-opensource/judo.git .judo-src
+if [ "$(uname)" = "Darwin" ]; then
+  sed -i.bak "s|libonnxruntime.so\\*|libonnxruntime.*|" ../judo/mujoco_extensions/CMakeLists.txt
 fi &&
-sed -i.bak "s|libonnxruntime.so\\*|libonnxruntime.*|" .judo-src/mujoco_extensions/CMakeLists.txt &&
-mkdir -p .judo-src/build &&
-cmake -S .judo-src/mujoco_extensions -B .judo-src/build \
+mkdir -p ../judo/build &&
+cmake -S ../judo/mujoco_extensions -B ../judo/build \
   -G Ninja \
   -DCMAKE_C_COMPILER=$CC \
   -DCMAKE_CXX_COMPILER=$CXX \
@@ -93,14 +93,12 @@ cmake -S .judo-src/mujoco_extensions -B .judo-src/build \
 depends-on = ["configure-judo-ext"]
 cmd = """
 sh -c '
-ninja -C .judo-src/build &&
-SITE=$(python -c "import site; print(site.getsitepackages()[0])") &&
-SO=$(ls .judo-src/mujoco_extensions/policy_rollout/policy_rollout_pybind*.so 2>/dev/null | head -1) &&
-if [ -z "$SO" ]; then echo "ERROR: .so not found in .judo-src/mujoco_extensions/policy_rollout/"; exit 1; fi &&
+ninja -C ../judo/build &&
+SO=$(ls ../judo/mujoco_extensions/policy_rollout/policy_rollout_pybind*.so 2>/dev/null | head -1) &&
+if [ -z "$SO" ]; then echo "ERROR: .so not found in ../judo/mujoco_extensions/policy_rollout/"; exit 1; fi &&
 if [ "$(uname)" = "Darwin" ]; then
   install_name_tool -add_rpath @loader_path/../../mujoco "$SO" 2>/dev/null || true
-fi &&
-cp "$SO" "$SITE/mujoco_extensions/policy_rollout/"
+fi
 '
 """
 
@@ -128,12 +126,6 @@ depends-on = ["build-g1-ext", "build-judo-ext"]
 cwd = "g1_extensions"
 cmd = "rm -rf build/"
 
-# Re-resolve the judo-rai git dependency to the latest commit on its tracked
-# branch, then rebuild C++ extensions. Use this when the judo branch has new
-# commits and `pixi install` keeps installing the old pinned commit.
-[tool.pixi.tasks.update-judo]
-cmd = "pixi update judo-rai && pixi run clean-build && pixi run build"
-
 # Remove all C++ build artifacts (g1_extensions and judo mujoco_extensions),
 # the installed extension .so files in site-packages, and Python caches.
 # Use this when mujoco / judo / pybind11 versions change to avoid stale objects.
@@ -142,8 +134,8 @@ cmd = """
 sh -c '
 set -e
 rm -rf g1_extensions/build/
-rm -rf .judo-src/build/
-rm -f .judo-src/mujoco_extensions/policy_rollout/policy_rollout_pybind*.so
+rm -rf ../judo/build/
+rm -f ../judo/mujoco_extensions/policy_rollout/policy_rollout_pybind*.so
 SITE=$(python -c "import site; print(site.getsitepackages()[0])" 2>/dev/null || true)
 if [ -n "$SITE" ]; then
   rm -f "$SITE"/mujoco_extensions/policy_rollout/policy_rollout_pybind*.so
@@ -154,16 +146,13 @@ echo "Cleaned C++ build artifacts and Python caches."
 '
 """
 
-# Full nuke: clean-build + remove the cloned judo source AND the entire pixi env.
-# Forces fresh judo clone and full reinstall on next `pixi install` / `pixi run build`.
-# Use when judo git revision in pixi.lock has been updated or when site-packages
-# may have stale judo files.
+# Full nuke: clean-build + remove the entire pixi env.
+# Forces a full reinstall on next `pixi install` / `pixi run build`.
 [tool.pixi.tasks.clean-all]
 depends-on = ["clean-build"]
 cmd = """
 sh -c '
 set -e
-rm -rf .judo-src
 rm -rf .pixi
 rm -rf outputs/ run_mpc/results/ out/
 echo "Full clean done. Run: pixi install && pixi run build"
@@ -177,7 +166,7 @@ markers = [
 
 [tool.ruff]
 line-length = 120
-extend-exclude = ["g1_extensions", ".judo-src"]
+extend-exclude = ["g1_extensions"]
 
 [tool.ruff.lint]
 pydocstyle.convention = "google"

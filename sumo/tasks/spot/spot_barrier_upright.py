@@ -10,10 +10,10 @@ from mujoco import MjData, MjModel
 from sumo import MODEL_PATH
 from sumo.tasks.spot.spot_base import SpotBase, SpotBaseConfig
 from sumo.tasks.spot.spot_constants import (
-    GRIPPER_CLOSED_POS,
     LEGS_STANDING_POS,
     STANDING_HEIGHT,
 )
+from sumo.tasks.spot.spot_grasp import SpotResistanceGraspMixin
 
 XML_PATH = str(MODEL_PATH / "xml/spot_tasks/spot_barrier.xml")
 
@@ -65,7 +65,7 @@ class SpotBarrierUprightConfig(SpotBaseConfig):
     orientation_tolerance: float = 0.1
 
 
-class SpotBarrierUpright(SpotBase[SpotBarrierUprightConfig]):
+class SpotBarrierUpright(SpotResistanceGraspMixin, SpotBase[SpotBarrierUprightConfig]):
     """Task getting Spot to upright a fallen crowd barrier."""
 
     name = "spot_barrier_upright"
@@ -96,7 +96,7 @@ class SpotBarrierUpright(SpotBase[SpotBarrierUprightConfig]):
         self.torso_to_approach_right_idx = self.get_sensor_start_index("sensor_torso_to_approach_right")
 
         # Get gripper joint position index for closure reward
-        self.gripper_joint_idx = self.get_joint_position_start_index("arm_f1x")
+        self.init_gripper_state()
 
     def reward(
         self,
@@ -190,27 +190,7 @@ class SpotBarrierUpright(SpotBase[SpotBarrierUprightConfig]):
         # Key insight: If commanded to close but actual position stalls → object is blocking → GRASPING
         # If gripper reaches fully closed (0.0) → no resistance → NOT GRASPING
 
-        gripper_joint_pos = qpos[..., self.gripper_joint_idx]  # Actual position (0.0=closed, -1.54=open)
-        gripper_joint_cmd = controls[..., 9]  # ARM_CMD_INDS[6] maps to controls index 9
-
-        # Position error: actual - commanded
-        # Positive error means gripper is MORE OPEN than commanded (being blocked by object)
-        position_error = gripper_joint_pos - gripper_joint_cmd
-        # print(f"position_error shape: {position_error.shape}")
-        # Grasp detection logic:
-        # 1. Has resistance: gripper can't reach commanded position
-        has_resistance = position_error > self.config.resistance_threshold
-
-        # 2. NOT fully closed: if gripper reached 0.0, nothing is blocking it
-        is_fully_closed = np.abs(gripper_joint_pos - GRIPPER_CLOSED_POS) < self.config.fully_closed_tolerance
-        is_not_empty = ~is_fully_closed
-
-        # 3. Combined: grasping = has resistance AND not empty
-        is_grasping = has_resistance & is_not_empty
-
-        # 4. False grasp: gripper is closed but NOT grasping (should be penalized)
-        #    This happens when gripper closes in empty space
-        is_false_grasp = is_fully_closed & (gripper_joint_cmd < -0.5)  # Commanded to be open but ended up closed
+        is_grasping, is_false_grasp, position_error = self.grasp_state(qpos, controls)
 
         # Compute squared l2 norm of the object velocity.
         object_linear_velocity_reward = -self.config.w_object_velocity * np.square(

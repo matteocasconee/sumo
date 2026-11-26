@@ -1,0 +1,68 @@
+# TEMPLATE for the learned Alma-D2 whole-body controller. Copy it next to the exported policy, fill in every
+# field marked TODO from the training config, and select it with:
+#
+#   export SUMO_ALMA_D2_WBC_SPEC=/path/to/alma_d2_wbc.yaml
+#
+# Every value must match the training environment exactly; a wrong joint order or observation scale fails
+# silently (the robot falls). Verify the spec with `pixi run pytest tests/test_alma_d2.py -k spec` and the
+# standing check described in docs/alma_d2.md before running MPC.
+name: alma_d2_wbc
+
+policy:
+  type: onnx
+  # Relative paths are resolved against this file. Export with a dynamic batch axis (dim 0) so all MPC
+  # rollouts are evaluated in one call; a fixed batch of 1 works but is much slower.
+  path: alma_d2_wbc.onnx  # TODO
+
+control_dt: 0.02  # TODO: policy period (Isaac Lab: sim.dt * decimation)
+
+# TODO: policy joint order (Isaac Lab: env.scene["robot"].joint_names, usually breadth-first, NOT the MuJoCo
+# order below). Actions and joint observations are read/written in this order.
+joint_names: [LF_HAA, LF_HFE, LF_KFE, RF_HAA, RF_HFE, RF_KFE, LH_HAA, LH_HFE, LH_KFE, RH_HAA, RH_HFE, RH_KFE,
+              SH_ROT, SH_FLE, EL_FLE, FA_ROT, WRIST_1, WRIST_2]
+
+# TODO: default joint positions of the training asset (targets = default + action_scale * action).
+default_joint_pos:
+  ".*_HAA": 0.0
+  "(LF|RF)_HFE": 0.4
+  "(LH|RH)_HFE": -0.4
+  "(LF|RF)_KFE": -0.8
+  "(LH|RH)_KFE": 0.8
+  SH_ROT: 0.0
+  SH_FLE: 0.0
+  EL_FLE: 2.6
+  FA_ROT: 0.0
+  WRIST_1: -1.05
+  WRIST_2: 0.0
+
+action_scale: 0.5   # TODO: scalar, list in joint order, or {regex: value}
+clip_actions: null  # TODO: set if the training env clips actions
+
+# TODO: PD gains / effort limits used in training. If the policy was trained with an actuator network,
+# use the gains of the closest DC-motor model and expect a sim-to-sim gap.
+actuators:
+  stiffness: {".*_(HAA|HFE|KFE)": 40.0, "SH_ROT|SH_FLE|EL_FLE|FA_ROT|WRIST_1|WRIST_2": 100.0}
+  damping: {".*_(HAA|HFE|KFE)": 5.0, "SH_ROT|SH_FLE|EL_FLE|FA_ROT|WRIST_1|WRIST_2": 5.0}
+  effort_limit: {".*_(HAA|HFE|KFE)": 80.0, "SH_ROT|SH_FLE|EL_FLE|FA_ROT|WRIST_1|WRIST_2": 40.0}
+
+# TODO: the WBC command interface, in the order the policy sees it. This is also the MPC action space
+# (entries with optimize: true), so the ranges here are the MPC search bounds, not the training ranges.
+commands:
+  - {name: base_lin_vel_x, low: -0.6, high: 0.6, default: 0.0}
+  - {name: base_lin_vel_y, low: -0.4, high: 0.4, default: 0.0}
+  - {name: base_ang_vel_z, low: -0.6, high: 0.6, default: 0.0}
+  - {name: ee_pos_x, low: 0.3, high: 0.9, default: 0.6}   # e.g. tool-point target in the base frame
+  - {name: ee_pos_y, low: -0.4, high: 0.4, default: 0.0}
+  - {name: ee_pos_z, low: -0.2, high: 0.6, default: 0.36}
+
+# TODO: observation terms in training order. Supported terms: base_lin_vel, base_ang_vel, projected_gravity,
+# base_height, joint_pos, joint_pos_rel, joint_vel, last_action, command (params: {names: [...]}),
+# site_pos_b / site_quat_b (params: {site: tool}). Add new ones in sumo/wbc/observations.py.
+observations:
+  - {term: base_lin_vel, scale: 1.0}
+  - {term: base_ang_vel, scale: 1.0}
+  - {term: projected_gravity}
+  - {term: command}
+  - {term: joint_pos_rel}
+  - {term: joint_vel, scale: 1.0}
+  - {term: last_action}

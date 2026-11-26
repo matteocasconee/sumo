@@ -7,6 +7,7 @@ import numpy as np
 from judo.tasks.spot.spot_box_push import SpotBoxPush as _JudoSpotBoxPush
 from judo.tasks.spot.spot_constants import BOX_HALF_LENGTH
 from judo.utils.fields import np_1d_field
+from mujoco import MjData, MjModel
 
 from sumo.tasks.spot.spot_base import SpotAssetMixin
 from sumo.tasks.spot.spot_push import (
@@ -15,6 +16,9 @@ from sumo.tasks.spot.spot_push import (
     gripper_distance_reward,
     object_linear_velocity_reward,
 )
+
+POSITION_TOLERANCE = 0.2
+VELOCITY_TOLERANCE = 0.05
 
 
 @dataclass
@@ -66,6 +70,16 @@ class SpotBoxPush(SpotAssetMixin, _JudoSpotBoxPush):
         assert gripper_proximity_reward.shape == (batch_size,)
         assert object_linear_velocity_penalty.shape == (batch_size,)
         return goal_reward + gripper_proximity_reward + object_linear_velocity_penalty
+
+    def success(self, model: MjModel, data: MjData, metadata: dict[str, Any] | None = None) -> bool:
+        """Check if the box is in the goal position."""
+        object_pos = data.qpos[self.object_pose_idx : self.object_pose_idx + 3]
+        object_vel = data.qvel[self.object_vel_idx - self.model.nq : self.object_vel_idx - self.model.nq + 3]
+        position_check = (
+            np.linalg.norm(object_pos - self.config.goal_position, axis=-1, ord=np.inf) < POSITION_TOLERANCE
+        )
+        velocity_check = np.linalg.norm(object_vel, axis=-1) < VELOCITY_TOLERANCE
+        return bool(position_check and velocity_check)
 
 
 __all__ = ["SpotBoxPush", "SpotBoxPushConfig"]

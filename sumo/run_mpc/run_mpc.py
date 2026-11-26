@@ -18,8 +18,8 @@ import sumo.controller  # noqa: F401 -- register controller/optimizer overrides
 import sumo.tasks  # noqa: F401 -- register all sumo tasks
 from sumo.app.dora.g1_simulation import G1Simulation
 from sumo.controller import Controller, ControllerConfig
+from sumo.utils.backends import ROLLOUT_BACKEND_REGISTRY, SIMULATION_BACKEND_REGISTRY
 from sumo.utils.extensions import require_g1_extensions, require_mujoco_extensions
-from sumo.utils.mujoco import G1RolloutBackend
 
 
 @dataclass
@@ -63,6 +63,9 @@ def _create_sim(task_name: str):
     if simulation_backend == "mujoco_g1":
         require_g1_extensions()
         return G1Simulation(init_task=task_name)
+
+    if simulation_backend in SIMULATION_BACKEND_REGISTRY:
+        return SIMULATION_BACKEND_REGISTRY[simulation_backend](init_task=task_name)
 
     if simulation_backend == "mujoco_hierarchical":
         require_mujoco_extensions()
@@ -247,7 +250,11 @@ def run_mpc(config: RunMPCConfig) -> list[dict]:
     controller_config = ControllerConfig()
     controller_config.set_override(config.init_task)
     controller = Controller(
-        controller_config, task, optimizer, rollout_backend_registry={"mujoco_g1": G1RolloutBackend}
+        controller_config,
+        task,
+        optimizer,
+        rollout_backend=task_dict[config.init_task].rollout_backend,
+        rollout_backend_registry=ROLLOUT_BACKEND_REGISTRY,
     )
 
     # Set up visualization

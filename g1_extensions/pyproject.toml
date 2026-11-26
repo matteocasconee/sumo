@@ -14,7 +14,11 @@ dev = [
 
 [tool.scikit-build]
 cmake.source-dir = "."
-wheel.packages = ["g1_extensions"]
 cmake.build-type = "Release"
 build-dir = "build"
 cmake.args = ["-DEigen3_DIR=$ENV{CONDA_PREFIX}/lib/cmake/eigen3"]
+# The package sources live at the project root, not in a nested g1_extensions/ directory.
+wheel.exclude = ["g1_extensions/build/**", "g1_extensions/*.cpp", "g1_extensions/*.h", "g1_extensions/CMakeLists.txt"]
+
+[tool.scikit-build.wheel.packages]
+g1_extensions = "../g1_extensions"

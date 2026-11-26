@@ -1,0 +1,44 @@
+<mujoco model="mug">
+  <!-- Ceramic mug: 8.4 cm outer diameter, 10 cm tall, 6 mm wall, handle on the +x side.
+       Hollow: the wall is a ring of 16 boxes. Mass and inertia are computed by MuJoCo from the geoms (density). -->
+  <default>
+    <default class="mug">
+      <geom density="2300" rgba="0.92 0.92 0.88 1" friction="0.6 0.01 0.001"/>
+    </default>
+  </default>
+
+  <worldbody>
+    <body name="mug" pos="0 0 0">
+      <freejoint name="mug_joint"/>
+
+      <!-- Gripper-proximity target: centre of the mug -->
+      <site name="site_object" pos="0 0 0.05" size="0.01"/>
+
+      <!-- Bottom -->
+      <geom name="mug_bottom" class="mug" type="cylinder" size="0.04 0.004" pos="0 0 0.004"/>
+
+      <!-- Wall -->
+      <geom name="mug_wall_00" class="mug" type="box" size="0.003 0.0081 0.05" pos="0.0390 0.0000 0.05" quat="1.0000 0 0 0.0000"/>
+      <geom name="mug_wall_01" class="mug" type="box" size="0.003 0.0081 0.05" pos="0.0360 0.0149 0.05" quat="0.9808 0 0 0.1951"/>
+      <geom name="mug_wall_02" class="mug" type="box" size="0.003 0.0081 0.05" pos="0.0276 0.0276 0.05" quat="0.9239 0 0 0.3827"/>
+      <geom name="mug_wall_03" class="mug" type="box" size="0.003 0.0081 0.05" pos="0.0149 0.0360 0.05" quat="0.8315 0 0 0.5556"/>
+      <geom name="mug_wall_04" class="mug" type="box" size="0.003 0.0081 0.05" pos="0.0000 0.0390 0.05" quat="0.7071 0 0 0.7071"/>
+      <geom name="mug_wall_05" class="mug" type="box" size="0.003 0.0081 0.05" pos="-0.0149 0.0360 0.05" quat="0.5556 0 0 0.8315"/>
+      <geom name="mug_wall_06" class="mug" type="box" size="0.003 0.0081 0.05" pos="-0.0276 0.0276 0.05" quat="0.3827 0 0 0.9239"/>
+      <geom name="mug_wall_07" class="mug" type="box" size="0.003 0.0081 0.05" pos="-0.0360 0.0149 0.05" quat="0.1951 0 0 0.9808"/>
+      <geom name="mug_wall_08" class="mug" type="box" size="0.003 0.0081 0.05" pos="-0.0390 0.0000 0.05" quat="0.0000 0 0 1.0000"/>
+      <geom name="mug_wall_09" class="mug" type="box" size="0.003 0.0081 0.05" pos="-0.0360 -0.0149 0.05" quat="-0.1951 0 0 0.9808"/>
+      <geom name="mug_wall_10" class="mug" type="box" size="0.003 0.0081 0.05" pos="-0.0276 -0.0276 0.05" quat="-0.3827 0 0 0.9239"/>
+      <geom name="mug_wall_11" class="mug" type="box" size="0.003 0.0081 0.05" pos="-0.0149 -0.0360 0.05" quat="-0.5556 0 0 0.8315"/>
+      <geom name="mug_wall_12" class="mug" type="box" size="0.003 0.0081 0.05" pos="-0.0000 -0.0390 0.05" quat="-0.7071 0 0 0.7071"/>
+      <geom name="mug_wall_13" class="mug" type="box" size="0.003 0.0081 0.05" pos="0.0149 -0.0360 0.05" quat="-0.8315 0 0 0.5556"/>
+      <geom name="mug_wall_14" class="mug" type="box" size="0.003 0.0081 0.05" pos="0.0276 -0.0276 0.05" quat="-0.9239 0 0 0.3827"/>
+      <geom name="mug_wall_15" class="mug" type="box" size="0.003 0.0081 0.05" pos="0.0360 -0.0149 0.05" quat="-0.9808 0 0 0.1951"/>
+
+      <!-- Handle: top and bottom arms out of the wall, joined by a vertical grip -->
+      <geom name="mug_handle_top" class="mug" type="capsule" size="0.006 0.015" pos="0.057 0 0.08" quat="0.7071 0 0.7071 0"/>
+      <geom name="mug_handle_bottom" class="mug" type="capsule" size="0.006 0.015" pos="0.057 0 0.025" quat="0.7071 0 0.7071 0"/>
+      <geom name="mug_handle_grip" class="mug" type="capsule" size="0.006 0.0275" pos="0.072 0 0.0525"/>
+    </body>
+  </worldbody>
+</mujoco>

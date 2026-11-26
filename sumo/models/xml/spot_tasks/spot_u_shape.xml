@@ -1,0 +1,26 @@
+<mujoco model="u_shape">
+  <asset>
+    <material name="u_shape_mat" specular="0.3" shininess="0.5" rgba="0.15 0.45 0.85 1"/>
+  </asset>
+
+  <worldbody>
+    <body name="u_shape" pos="1.2 0 0.0">
+      <freejoint name="u_shape_joint"/>
+
+      <!-- Center of the U -->
+      <site name="site_object" pos="0.15 0.0 0.025" size="0.01" rgba="1 0 0 1"/>
+
+      <!-- Base: -->
+      <geom name="u_base" type="box" size="0.03 0.20 0.025" pos="0.03 0 0.025"
+            material="u_shape_mat" mass="0.6" friction="0.8 0.02 0.01"/>
+
+      <!-- Left Arm -->
+      <geom name="u_left_arm" type="box" size="0.12 0.03 0.025" pos="0.18 -0.17 0.025"
+            material="u_shape_mat" mass="0.45" friction="0.8 0.02 0.01"/>
+
+      <!-- Right Arm -->
+      <geom name="u_right_arm" type="box" size="0.12 0.03 0.025" pos="0.18 0.17 0.025"
+            material="u_shape_mat" mass="0.45" friction="0.8 0.02 0.01"/>
+    </body>
+  </worldbody>
+</mujoco>

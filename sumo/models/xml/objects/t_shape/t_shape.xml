@@ -1,0 +1,18 @@
+<mujoco model="t_shape">
+  <!-- T-shaped block for push-T: 0.30 m crossbar, 0.25 m stem, 0.08 m thick, 1.2 kg. -->
+  <worldbody>
+    <body name="t_shape" pos="0 0 0">
+      <freejoint name="t_shape_joint"/>
+      <!-- Solid-box COM and inertia of the two geoms below, scaled to 1.2 kg. -->
+      <inertial pos="0 0.05 0.04" mass="1.2" diaginertia="0.0119 0.0058 0.0165"/>
+
+      <!-- Top crossbar -->
+      <geom name="t_shape_top_bar" type="box" size="0.15 0.04 0.04" pos="0 0.125 0.04" rgba="0.8 0.2 0.2 1"/>
+
+      <!-- Stem -->
+      <geom name="t_shape_stem" type="box" size="0.04 0.125 0.04" pos="0 -0.04 0.04" rgba="0.8 0.2 0.2 1"/>
+
+      <site name="site_object" pos="0 0 0.04" size="0.01"/>
+    </body>
+  </worldbody>
+</mujoco>
